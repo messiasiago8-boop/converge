@@ -1969,6 +1969,27 @@
             }));
           }
 
+          // Restaura modelo de orçamento e limites manuais salvos para este mês
+          let modeloSalvoMes = '50-30-20';
+          try {
+            const mSalvo = localStorage.getItem(chaveModeloMes(mes));
+            if (mSalvo && MODELOS_ORCAMENTO_INFO[mSalvo]) modeloSalvoMes = mSalvo;
+            if (modeloSalvoMes === 'livre') {
+              const limSalvoRaw = localStorage.getItem(chaveLimitesLivresMes(mes));
+              if (limSalvoRaw) {
+                const limSalvo = JSON.parse(limSalvoRaw);
+                if (limSalvo && typeof limSalvo === 'object') {
+                  dadosMesAtual.limites = {
+                    "50": Number(limSalvo["50"]) || 0,
+                    "30": Number(limSalvo["30"]) || 0,
+                    "20": Number(limSalvo["20"]) || 0
+                  };
+                }
+              }
+            }
+          } catch (e) {}
+          sincronizarUIParaModelo(modeloSalvoMes);
+
           atualizarDashboard();
           atualizarGraficosInvestimentos();
           renderizarPlanilhaCompleta();
@@ -1982,7 +2003,24 @@
       }
     }
 
+    function chaveModeloMes(mes) {
+      return 'converge_fin_modelo_' + (mes || mesAtualKey || 'atual');
+    }
+
+    function chaveLimitesLivresMes(mes) {
+      return 'converge_fin_limites_livre_' + (mes || mesAtualKey || 'atual');
+    }
+
     async function persistirLimitesBanco(novosLimites) {
+      if (modeloAtivo === 'livre' && novosLimites && typeof novosLimites === 'object') {
+        try {
+          localStorage.setItem(chaveLimitesLivresMes(mesAtualKey), JSON.stringify({
+            "50": Number(novosLimites["50"]) || 0,
+            "30": Number(novosLimites["30"]) || 0,
+            "20": Number(novosLimites["20"]) || 0
+          }));
+        } catch (e) {}
+      }
       try {
         await fetchAuth('/api/limites', {
           method: 'POST',
@@ -2127,17 +2165,13 @@
       }
     });
 
-    async function aplicarModeloOrcamento(modelo) {
+    function sincronizarUIParaModelo(modelo) {
       modeloAtivo = modelo;
-      const totalRenda = dadosMesAtual.entradas.reduce((acc, item) => acc + item.valor, 0);
-
       atualizarUIDropdownModelo(modelo);
       const painelSaldoLivre = document.getElementById('painelSaldoDisponivelLivre');
-
       const lblEssenciais = document.getElementById('labelCardEssenciais');
       const lblDesejos = document.getElementById('labelCardDesejos');
       const lblReserva = document.getElementById('labelCardReserva');
-
       const editBtnEssenciais = document.getElementById('btnEditCustomEssenciais');
       const editBtnDesejos = document.getElementById('btnEditCustomDesejos');
       const editBtnReserva = document.getElementById('btnEditCustomReserva');
@@ -2147,38 +2181,56 @@
         if (lblDesejos) lblDesejos.textContent = "Desejos (30%)";
         if (lblReserva) lblReserva.textContent = "Aporte / Reserva (20%)";
         if (painelSaldoLivre) painelSaldoLivre.classList.add('hidden');
-
-        // Oculta os botões de edição manual nas regras matemáticas fixas
         if (editBtnEssenciais) editBtnEssenciais.classList.add('hidden');
         if (editBtnDesejos) editBtnDesejos.classList.add('hidden');
         if (editBtnReserva) editBtnReserva.classList.add('hidden');
-
-        dadosMesAtual.limites["50"] = parseFloat((totalRenda * 0.50).toFixed(2));
-        dadosMesAtual.limites["30"] = parseFloat((totalRenda * 0.30).toFixed(2));
-        dadosMesAtual.limites["20"] = parseFloat((totalRenda * 0.20).toFixed(2));
       } else if (modelo === '60-20-20') {
         if (lblEssenciais) lblEssenciais.textContent = "Essenciais (60%)";
         if (lblDesejos) lblDesejos.textContent = "Desejos (20%)";
         if (lblReserva) lblReserva.textContent = "Aporte / Reserva (20%)";
         if (painelSaldoLivre) painelSaldoLivre.classList.add('hidden');
-
         if (editBtnEssenciais) editBtnEssenciais.classList.add('hidden');
         if (editBtnDesejos) editBtnDesejos.classList.add('hidden');
         if (editBtnReserva) editBtnReserva.classList.add('hidden');
-
-        dadosMesAtual.limites["50"] = parseFloat((totalRenda * 0.60).toFixed(2));
-        dadosMesAtual.limites["30"] = parseFloat((totalRenda * 0.20).toFixed(2));
-        dadosMesAtual.limites["20"] = parseFloat((totalRenda * 0.20).toFixed(2));
       } else if (modelo === 'livre') {
         if (lblEssenciais) lblEssenciais.textContent = "Essenciais (Livre)";
         if (lblDesejos) lblDesejos.textContent = "Desejos (Livre)";
         if (lblReserva) lblReserva.textContent = "Aporte / Reserva (Livre)";
         if (painelSaldoLivre) painelSaldoLivre.classList.remove('hidden');
-
-        // Exibe os botões de edição exclusivamente no modo Livre (no topo)
         if (editBtnEssenciais) editBtnEssenciais.classList.remove('hidden');
         if (editBtnDesejos) editBtnDesejos.classList.remove('hidden');
         if (editBtnReserva) editBtnReserva.classList.remove('hidden');
+      }
+    }
+
+    async function aplicarModeloOrcamento(modelo) {
+      sincronizarUIParaModelo(modelo);
+      try {
+        localStorage.setItem(chaveModeloMes(mesAtualKey), modelo);
+      } catch (e) {}
+
+      const totalRenda = dadosMesAtual.entradas.reduce((acc, item) => acc + item.valor, 0);
+
+      if (modelo === '50-30-20') {
+        dadosMesAtual.limites["50"] = parseFloat((totalRenda * 0.50).toFixed(2));
+        dadosMesAtual.limites["30"] = parseFloat((totalRenda * 0.30).toFixed(2));
+        dadosMesAtual.limites["20"] = parseFloat((totalRenda * 0.20).toFixed(2));
+      } else if (modelo === '60-20-20') {
+        dadosMesAtual.limites["50"] = parseFloat((totalRenda * 0.60).toFixed(2));
+        dadosMesAtual.limites["30"] = parseFloat((totalRenda * 0.20).toFixed(2));
+        dadosMesAtual.limites["20"] = parseFloat((totalRenda * 0.20).toFixed(2));
+      } else if (modelo === 'livre') {
+        try {
+          const limSalvoRaw = localStorage.getItem(chaveLimitesLivresMes(mesAtualKey));
+          if (limSalvoRaw) {
+            const limSalvo = JSON.parse(limSalvoRaw);
+            if (limSalvo && typeof limSalvo === 'object') {
+              dadosMesAtual.limites["50"] = Number(limSalvo["50"]) || 0;
+              dadosMesAtual.limites["30"] = Number(limSalvo["30"]) || 0;
+              dadosMesAtual.limites["20"] = Number(limSalvo["20"]) || 0;
+            }
+          }
+        } catch (e) {}
       }
 
       await persistirLimitesBanco(dadosMesAtual.limites);
