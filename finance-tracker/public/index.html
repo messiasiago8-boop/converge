@@ -271,6 +271,7 @@
             <div id="painelSaldoDisponivelLivre" class="hidden text-xs bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg text-emerald-800 font-bold flex items-center gap-2">
               <i class="fa-solid fa-coins text-emerald-600"></i>
               <span>Saldo a Distribuir: <span id="valorSaldoRestanteLivre" class="text-emerald-700 font-black">R$ 0,00</span></span>
+              <button type="button" onclick="zerarDistribuicaoLivre()" class="ml-1 px-2 py-0.5 rounded bg-white hover:bg-emerald-100 text-[10px] font-bold text-emerald-800 border border-emerald-300 transition cursor-pointer" title="Zerar os 3 cards para distribuir do zero">↺ Zerar</button>
             </div>
 
             <div class="relative w-full sm:w-auto" id="seletorModeloOrcamento">
@@ -2248,6 +2249,16 @@
       atualizarDashboard();
     }
 
+    // Zera os limites do Orçamento Livre para o usuário distribuir do zero
+    async function zerarDistribuicaoLivre() {
+      if (modeloAtivo !== 'livre') return;
+      dadosMesAtual.limites["50"] = 0;
+      dadosMesAtual.limites["30"] = 0;
+      dadosMesAtual.limites["20"] = 0;
+      await persistirLimitesBanco(dadosMesAtual.limites);
+      atualizarDashboard();
+    }
+
     // Calcula o saldo restante ainda não distribuído no orçamento livre
     function getSaldoRestanteLivre(ignorarCat = null) {
       const totalRenda = dadosMesAtual.entradas.reduce((acc, item) => acc + item.valor, 0);
@@ -2535,19 +2546,14 @@
         dadosMesAtual.limites["30"] = parseFloat((novoTotal * 0.20).toFixed(2));
         dadosMesAtual.limites["20"] = parseFloat((novoTotal * 0.20).toFixed(2));
       } else if (modeloAtivo === 'livre') {
-        // Se a soma dos limites livres ultrapassar a nova receita, ajusta proporcionalmente
+        // No Orçamento Livre, NÃO divide automaticamente em 50/30/20.
+        // Só ajusta proporcionalmente se a soma já alocada ultrapassar o novo teto da renda mensal.
         const somaLim = (dadosMesAtual.limites["50"] || 0) + (dadosMesAtual.limites["30"] || 0) + (dadosMesAtual.limites["20"] || 0);
-        if (somaLim > novoTotal || somaLim === 0) {
-          const ratio = somaLim > 0 ? (novoTotal / somaLim) : 0;
-          if (ratio > 0) {
-            dadosMesAtual.limites["50"] = parseFloat(((dadosMesAtual.limites["50"] || 0) * ratio).toFixed(2));
-            dadosMesAtual.limites["30"] = parseFloat(((dadosMesAtual.limites["30"] || 0) * ratio).toFixed(2));
-            dadosMesAtual.limites["20"] = parseFloat((novoTotal - dadosMesAtual.limites["50"] - dadosMesAtual.limites["30"]).toFixed(2));
-          } else {
-            dadosMesAtual.limites["50"] = parseFloat((novoTotal * 0.50).toFixed(2));
-            dadosMesAtual.limites["30"] = parseFloat((novoTotal * 0.30).toFixed(2));
-            dadosMesAtual.limites["20"] = parseFloat((novoTotal * 0.20).toFixed(2));
-          }
+        if (somaLim > novoTotal && somaLim > 0) {
+          const ratio = novoTotal / somaLim;
+          dadosMesAtual.limites["50"] = parseFloat(((dadosMesAtual.limites["50"] || 0) * ratio).toFixed(2));
+          dadosMesAtual.limites["30"] = parseFloat(((dadosMesAtual.limites["30"] || 0) * ratio).toFixed(2));
+          dadosMesAtual.limites["20"] = parseFloat((novoTotal - dadosMesAtual.limites["50"] - dadosMesAtual.limites["30"]).toFixed(2));
         }
       } else {
         // Padrão 50/30/20
