@@ -1985,6 +1985,9 @@
                     "20": Number(limSalvo["20"]) || 0
                   };
                 }
+              } else {
+                // Novo mês no Orçamento Livre começa zerado para o usuário distribuir livremente
+                dadosMesAtual.limites = { "50": 0, "30": 0, "20": 0 };
               }
             }
           } catch (e) {}
@@ -2220,6 +2223,7 @@
         dadosMesAtual.limites["30"] = parseFloat((totalRenda * 0.20).toFixed(2));
         dadosMesAtual.limites["20"] = parseFloat((totalRenda * 0.20).toFixed(2));
       } else if (modelo === 'livre') {
+        let restaurouManual = false;
         try {
           const limSalvoRaw = localStorage.getItem(chaveLimitesLivresMes(mesAtualKey));
           if (limSalvoRaw) {
@@ -2228,9 +2232,16 @@
               dadosMesAtual.limites["50"] = Number(limSalvo["50"]) || 0;
               dadosMesAtual.limites["30"] = Number(limSalvo["30"]) || 0;
               dadosMesAtual.limites["20"] = Number(limSalvo["20"]) || 0;
+              restaurouManual = true;
             }
           }
         } catch (e) {}
+        if (!restaurouManual) {
+          // Zera a divisão automática (50/30/20 ou 60/20/20) para liberar 100% do Saldo a Distribuir
+          dadosMesAtual.limites["50"] = 0;
+          dadosMesAtual.limites["30"] = 0;
+          dadosMesAtual.limites["20"] = 0;
+        }
       }
 
       await persistirLimitesBanco(dadosMesAtual.limites);
