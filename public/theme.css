@@ -704,6 +704,16 @@ body.nx-finance section.grid.lg\:grid-cols-5 #statusGlobalTexto { word-break: no
 .nx-help-btn:active {
   transform: scale(.95);
 }
+@media (max-width: 767px) {
+  .nx-help-btn {
+    width: 17px;
+    height: 17px;
+    margin-left: 5px;
+    font-size: 10px;
+    border-width: 1px;
+    box-shadow: 0 2px 6px -1px rgba(67, 114, 104, .45), 0 0 0 1.5px rgba(91, 144, 134, .14);
+  }
+}
 
 .nx-help-popover {
   position: fixed;
