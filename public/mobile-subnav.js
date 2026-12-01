@@ -11,15 +11,14 @@
   const MODULOS = {
     lms: [
       { id: 'grid', icon: '🎬', label: 'Catálogo', run: () => typeof window.navIrParaLms === 'function' && window.navIrParaLms() },
-      { id: 'estudos-os', icon: '🧠', label: 'Study OS', run: () => typeof window.navIrParaEstudosOS === 'function' && window.navIrParaEstudosOS('overview') },
+      { id: 'estudos-os', icon: '📚', label: 'Estudo Inteligente', run: () => typeof window.navIrParaEstudosOS === 'function' && window.navIrParaEstudosOS('overview') },
       { id: 'schedule', icon: '📅', label: 'Cronograma', run: () => document.getElementById('nav-btn-schedule')?.click() }
     ],
     financas: [
       { id: 'dashboard', icon: '📊', label: 'Orçamento' },
       { id: 'planilha', icon: '📑', label: 'Planilha' },
       { id: 'investimentosFuturo', icon: '🏦', label: 'Investimentos' },
-      { id: 'projetosCompras', icon: '🎯', label: 'Projetos' },
-      { id: 'ia', icon: '🧠', label: 'IA' }
+      { id: 'projetosCompras', icon: '🎯', label: 'Projetos' }
     ],
     rotina: [
       { id: 'hoje', icon: '☀️', label: 'Hoje' },
