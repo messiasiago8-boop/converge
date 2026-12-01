@@ -1387,10 +1387,12 @@
             <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
               <input type="checkbox" id="chkProjFiltroEmAndamento" checked onchange="renderizarCartoesProjetos()" class="rounded accent-emerald-700" />
               <span>⏳ Em andamento</span>
+              <span class="text-[10px] font-sans tabular-nums opacity-80" id="badgePillEmAndamento">0</span>
             </label>
             <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-              <input type="checkbox" id="chkProjFiltroConcluidos" checked onchange="renderizarCartoesProjetos()" class="rounded accent-emerald-700" />
+              <input type="checkbox" id="chkProjFiltroConcluidos" onchange="renderizarCartoesProjetos()" class="rounded accent-emerald-700" />
               <span>✅ Concluídos</span>
+              <span class="text-[10px] font-sans tabular-nums opacity-80" id="badgePillConcluidos">0</span>
             </label>
             <span class="hidden" id="badgePillTodos">0</span>
           </div>
@@ -4993,11 +4995,19 @@
       const showProj = document.getElementById('chkProjFiltroProjeto')?.checked !== false;
       const showComp = document.getElementById('chkProjFiltroCompra')?.checked !== false;
       const showAnd = document.getElementById('chkProjFiltroEmAndamento')?.checked !== false;
-      const showConc = document.getElementById('chkProjFiltroConcluidos')?.checked !== false;
+      const showConc = document.getElementById('chkProjFiltroConcluidos')?.checked === true;
       const marcados = obterChecklistProjetosMarcados();
 
+      const estaConcluidoItem = (item) => (Number(item.porcentagem || 0) >= 100) || marcados.has(Number(item.id));
+      const totalConcluidos = lista.filter(estaConcluidoItem).length;
+      const totalEmAndamento = lista.length - totalConcluidos;
+      const bAnd = document.getElementById('badgePillEmAndamento');
+      const bConc = document.getElementById('badgePillConcluidos');
+      if (bAnd) bAnd.textContent = totalEmAndamento;
+      if (bConc) bConc.textContent = totalConcluidos;
+
       const filtrarStatus = (item) => {
-        const conc = (Number(item.porcentagem || 0) >= 100) || marcados.has(Number(item.id));
+        const conc = estaConcluidoItem(item);
         return (conc && showConc) || (!conc && showAnd);
       };
 
