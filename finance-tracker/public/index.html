@@ -225,7 +225,7 @@
       
       <div class="flex flex-wrap items-center gap-2.5 ml-auto">
         <!-- NOVO FILTRO MENSAL DINÂMICO (<input type="month">) -->
-        <div class="flex items-center gap-1.5 bg-slate-50/80 border border-slate-200 px-2.5 py-1 rounded-lg shadow-2xs">
+        <div id="wrapperFiltroMes" class="flex items-center gap-1.5 bg-slate-50/80 border border-slate-200 px-2.5 py-1 rounded-lg shadow-2xs">
           <label for="filtroMes" class="text-[11px] font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1 whitespace-nowrap">
             <i class="fa-regular fa-calendar-days text-blue-600"></i>
             <span>Mês:</span>
@@ -1366,54 +1366,40 @@
           </div>
         </section>
 
-        <!-- 2. Barra de Controle Interativo: Abas de Segmentação & Formulário Rápido -->
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <!-- Filtro de Visualização por Segmento -->
-          <div class="flex items-center gap-2">
+        <!-- 2. Barra de Controle Interativo: Checklist de Filtros & Formulário Rápido -->
+        <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Filtro em Lista com Checklist -->
+          <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5 mr-1 shrink-0">
-              <i class="fa-solid fa-layer-group text-slate-400"></i>
-              Visualizar:
+              <i class="fa-solid fa-list-check text-emerald-700"></i>
+              Filtro Checklist:
             </span>
-            <div class="flex p-1 bg-slate-100 rounded-xl gap-1 text-xs font-semibold">
-              <button
-                type="button"
-                id="btnTabSegTodos"
-                onclick="filtrarSegmentoProjetos('TODOS')"
-                class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5"
-              >
-                <span>Visão Geral</span>
-                <span class="text-[10px] font-sans tabular-nums opacity-80" id="badgePillTodos">0</span>
-              </button>
-
-              <button
-                type="button"
-                id="btnTabSegProjetos"
-                onclick="filtrarSegmentoProjetos('Projeto')"
-                class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer flex items-center gap-1.5"
-              >
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Apenas Projetos</span>
-                <span class="text-[10px] font-sans tabular-nums opacity-80" id="badgePillProjetos">0</span>
-              </button>
-
-              <button
-                type="button"
-                id="btnTabSegCompras"
-                onclick="filtrarSegmentoProjetos('Compra')"
-                class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer flex items-center gap-1.5"
-              >
-                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-                <span>Apenas Compras</span>
-                <span class="text-[10px] font-sans tabular-nums opacity-80" id="badgePillCompras">0</span>
-              </button>
-            </div>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-xs font-semibold text-emerald-900 cursor-pointer select-none">
+              <input type="checkbox" id="chkProjFiltroProjeto" checked onchange="renderizarCartoesProjetos()" class="rounded accent-emerald-700" />
+              <span>🌱 Projetos</span>
+              <span class="text-[10px] font-sans tabular-nums opacity-80" id="badgePillProjetos">0</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50/80 border border-indigo-200/80 text-xs font-semibold text-indigo-900 cursor-pointer select-none">
+              <input type="checkbox" id="chkProjFiltroCompra" checked onchange="renderizarCartoesProjetos()" class="rounded accent-indigo-600" />
+              <span>🛍️ Compras</span>
+              <span class="text-[10px] font-sans tabular-nums opacity-80" id="badgePillCompras">0</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="chkProjFiltroEmAndamento" checked onchange="renderizarCartoesProjetos()" class="rounded accent-emerald-700" />
+              <span>⏳ Em andamento</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="chkProjFiltroConcluidos" checked onchange="renderizarCartoesProjetos()" class="rounded accent-emerald-700" />
+              <span>✅ Concluídos</span>
+            </label>
+            <span class="hidden" id="badgePillTodos">0</span>
           </div>
 
           <!-- Botão para abrir o Criador Rápido -->
           <button
             type="button"
             onclick="togglePainelCriarProjeto()"
-            class="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#5b9086] to-[#437268] hover:from-[#4f8177] hover:to-[#385e56] text-white text-xs font-semibold px-4 py-2 rounded-xl transition shadow-xs cursor-pointer shrink-0"
+            class="inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-[#5b9086] to-[#437268] hover:from-[#4f8177] hover:to-[#385e56] text-white text-xs font-semibold px-4 py-2 rounded-xl transition shadow-xs cursor-pointer shrink-0"
           >
             <i class="fa-solid fa-plus text-[11px]"></i>
             <span>Novo Objetivo / Meta</span>
@@ -1508,8 +1494,8 @@
             <span class="text-xs font-sans tabular-nums font-semibold text-emerald-700" id="resumoSubtotalProjetos">R$ 0,00</span>
           </div>
 
-          <div id="gridCartoesProjetosSeparados" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            <!-- Renderizado dinamicamente -->
+          <div id="gridCartoesProjetosSeparados" class="space-y-2.5">
+            <!-- Renderizado dinamicamente como lista checklist -->
           </div>
         </div>
 
@@ -1527,8 +1513,8 @@
             <span class="text-xs font-sans tabular-nums font-semibold text-indigo-700" id="resumoSubtotalCompras">R$ 0,00</span>
           </div>
 
-          <div id="gridCartoesComprasSeparadas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            <!-- Renderizado dinamicamente -->
+          <div id="gridCartoesComprasSeparadas" class="space-y-2.5">
+            <!-- Renderizado dinamicamente como lista checklist -->
           </div>
         </div>
 
@@ -2425,6 +2411,12 @@
       });
 
       const nomeExtenso = formatarNomeMes(mesAtualKey);
+
+      // Oculta o filtro de Mês na aba Projetos & Compras (lista contínua sem filtro mensal)
+      const wrapperMes = document.getElementById('wrapperFiltroMes');
+      if (wrapperMes) {
+        wrapperMes.classList.toggle('hidden', aba === 'projetosCompras');
+      }
 
       // Controle do badge de Total Acumulado em Investimentos no topo: exibe apenas nas abas de investimentos
       const badgeInvestimentosTop = document.getElementById('badgeTopBarInvestimentos');
@@ -4910,99 +4902,68 @@
       }
     }
 
+    const STORAGE_PROJ_CHECKED = 'converge_fin_proj_checklist';
+    function obterChecklistProjetosMarcados() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_PROJ_CHECKED) || '[]');
+        return new Set(Array.isArray(arr) ? arr.map(Number) : []);
+      } catch (e) { return new Set(); }
+    }
+    function alternarCheckProjeto(id, checked) {
+      const set = obterChecklistProjetosMarcados();
+      if (checked) set.add(Number(id));
+      else set.delete(Number(id));
+      try { localStorage.setItem(STORAGE_PROJ_CHECKED, JSON.stringify([...set])); } catch (e) {}
+      renderizarCartoesProjetos();
+    }
+
     function criarCardMetaHTML(item, isProjeto) {
       const pct = item.valor_objetivo > 0 ? Math.min(100, Math.round((item.valor_acumulado / item.valor_objetivo) * 100)) : 0;
       const isConcluido = pct >= 100;
+      const marcados = obterChecklistProjetosMarcados();
+      const marcado = isConcluido || marcados.has(Number(item.id));
       const falta = Math.max(0, item.valor_objetivo - item.valor_acumulado);
 
-      const barraCor = isConcluido 
-        ? 'bg-emerald-500' 
+      const barraCor = isConcluido
+        ? 'bg-emerald-500'
         : (isProjeto ? 'bg-[#5b9086]' : 'bg-[#6671a0]');
 
       const badgeCor = isProjeto
         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
         : 'bg-indigo-50 text-indigo-800 border-indigo-200';
 
-      const icone = isProjeto ? 'fa-compass' : 'fa-bag-shopping';
-
       return `
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group">
-          <div>
-            ${metasVinculadasProjetos.has(Number(item.id)) ? '<button type="button" onclick="window.parent.navIrParaMetas()" class="mb-2 text-xs font-semibold text-emerald-800 underline">Ver meta vinculada</button>' : ''}
-            <!-- Cabeçalho do Card com Tipo e Ação de Exclusão -->
-            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
-              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded border uppercase tracking-wide flex items-center gap-1.5 ${badgeCor}">
-                <i class="fa-solid ${icone}"></i>
-                <span>${escaparTextoFinanceiro(item.tipo)}</span>
-              </span>
-
-              <div class="flex items-center gap-1.5">
-                ${isConcluido ? `
-                  <span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded border border-emerald-300 flex items-center gap-1">
-                    <i class="fa-solid fa-circle-check"></i> Concluído
-                  </span>
-                ` : ''}
-                <button onclick="excluirProjeto(${item.id})" class="text-slate-300 hover:text-rose-600 hover:bg-rose-50 p-1 rounded-lg transition cursor-pointer" title="Excluir este objetivo">
-                  <i class="fa-regular fa-trash-can text-xs"></i>
-                </button>
+        <div class="bg-white border ${marcado ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200/90 hover:border-emerald-300'} rounded-xl p-3.5 sm:p-4 shadow-2xs transition flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-start gap-3 min-w-0 flex-1">
+            <input type="checkbox" ${marcado ? 'checked' : ''} onchange="alternarCheckProjeto(${item.id}, this.checked)" class="mt-1 w-4 h-4 rounded accent-emerald-700 cursor-pointer shrink-0" title="Marcar item no checklist" />
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded border uppercase tracking-wide ${badgeCor}">${escaparTextoFinanceiro(item.tipo)}</span>
+                <h4 class="text-sm font-bold ${marcado ? 'line-through text-slate-400' : 'text-slate-900'} truncate">${escaparTextoFinanceiro(item.nome)}</h4>
+                ${isConcluido ? '<span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded border border-emerald-300">✓ 100% Concluído</span>' : ''}
+                ${metasVinculadasProjetos.has(Number(item.id)) ? '<button type="button" onclick="window.parent.navIrParaMetas()" class="text-[11px] font-semibold text-emerald-800 underline cursor-pointer">Ver meta</button>' : ''}
               </div>
-            </div>
-
-            <!-- Título do Objetivo -->
-            <h4 class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition truncate" title="${escaparTextoFinanceiro(item.nome)}">
-              ${escaparTextoFinanceiro(item.nome)}
-            </h4>
-
-            <!-- Indicadores Numéricos -->
-            <div class="mt-3 mb-4 p-3 bg-slate-50 border border-slate-100 rounded-xl space-y-1">
-              <div class="flex justify-between items-baseline">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Guardado:</span>
-                <span class="text-lg font-black text-slate-900 font-sans tabular-nums">${formatMoeda(item.valor_acumulado)}</span>
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <span class="font-sans tabular-nums font-bold text-slate-800">${formatMoeda(item.valor_acumulado)} <span class="font-normal text-slate-400">/ ${formatMoeda(item.valor_objetivo)}</span></span>
+                <span class="text-[11px] font-semibold ${isConcluido ? 'text-emerald-700' : 'text-slate-500'}">${pct}% · ${isConcluido ? 'Meta Atingida!' : `Faltam ${formatMoeda(falta)}`}</span>
               </div>
-              <div class="flex justify-between items-baseline text-[11px] text-slate-500">
-                <span>Meta Final:</span>
-                <span class="font-semibold text-slate-700 font-sans tabular-nums">${formatMoeda(item.valor_objetivo)}</span>
-              </div>
-            </div>
-
-            <!-- Barra de Progresso Interativa -->
-            <div class="space-y-1.5 mb-4">
-              <div class="flex justify-between text-[11px] font-bold">
-                <span class="${isConcluido ? 'text-emerald-700' : 'text-slate-700'}">${pct}% alcançado</span>
-                <span class="${isConcluido ? 'text-emerald-700' : 'text-slate-500'} font-normal text-[10px]">
-                  ${isConcluido ? '🎉 Meta Atingida!' : `Faltam ${formatMoeda(falta)}`}
-                </span>
-              </div>
-              <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden border border-slate-200/80 p-0.5 shadow-inner">
+              <div class="w-full max-w-md bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200/80">
                 <div class="h-full rounded-full transition-all duration-500 ${barraCor}" style="width: ${pct}%"></div>
               </div>
             </div>
           </div>
 
-          <!-- Formulário Rápido de Aporte Direto no Card -->
-          <div class="pt-3 border-t border-slate-100">
-            <form onsubmit="realizarAporteProjeto(event, ${item.id})" class="flex gap-2 items-center">
-              <div class="relative flex-grow">
-                <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-[10px] text-slate-400 font-bold pointer-events-none">R$</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  id="inputAporteProj_${item.id}"
-                  placeholder="0,00"
-                  required
-                  class="w-full pl-7 pr-2.5 py-1.5 text-xs bg-slate-50 text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:bg-white focus:border-[#5b9086] focus:outline-none transition font-sans tabular-nums font-bold text-right"
-                />
+          <div class="flex items-center gap-2 shrink-0 pl-7 lg:pl-0">
+            <form onsubmit="realizarAporteProjeto(event, ${item.id})" class="flex gap-1.5 items-center">
+              <div class="relative w-28">
+                <span class="absolute inset-y-0 left-0 pl-2 flex items-center text-[10px] text-slate-400 font-bold pointer-events-none">R$</span>
+                <input type="number" step="0.01" min="0.01" id="inputAporteProj_${item.id}" placeholder="0,00" required class="w-full pl-6 pr-2 py-1.5 text-xs bg-slate-50 text-slate-900 border border-slate-200 rounded-lg focus:bg-white focus:border-[#5b9086] focus:outline-none font-sans tabular-nums font-bold text-right" />
               </div>
-              <button
-                type="submit"
-                id="btnAportarProj_${item.id}"
-                class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-3 py-1.5 text-xs rounded-lg transition flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-xs"
-              >
-                <i class="fa-solid fa-plus text-[10px]"></i>
-                <span>Aportar</span>
-              </button>
+              <button type="submit" id="btnAportarProj_${item.id}" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-2.5 py-1.5 text-xs rounded-lg transition cursor-pointer whitespace-nowrap">+ Aportar</button>
             </form>
+            <button type="button" onclick="excluirProjeto(${item.id})" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg transition cursor-pointer" title="Excluir este objetivo">
+              <i class="fa-regular fa-trash-can text-xs"></i>
+            </button>
           </div>
         </div>
       `;
@@ -5026,64 +4987,51 @@
       const pillCompras = document.getElementById('badgePillCompras');
 
       const lista = listaProjetosCompras || [];
+      const apenasProjetosAll = lista.filter(i => i.tipo === 'Projeto');
+      const apenasComprasAll = lista.filter(i => i.tipo === 'Compra');
 
-      // Separação em dois grupos distintos
-      const apenasProjetos = lista.filter(i => i.tipo === 'Projeto');
-      const apenasCompras = lista.filter(i => i.tipo === 'Compra');
+      const showProj = document.getElementById('chkProjFiltroProjeto')?.checked !== false;
+      const showComp = document.getElementById('chkProjFiltroCompra')?.checked !== false;
+      const showAnd = document.getElementById('chkProjFiltroEmAndamento')?.checked !== false;
+      const showConc = document.getElementById('chkProjFiltroConcluidos')?.checked !== false;
+      const marcados = obterChecklistProjetosMarcados();
 
-      // Totais calculados
+      const filtrarStatus = (item) => {
+        const conc = (Number(item.porcentagem || 0) >= 100) || marcados.has(Number(item.id));
+        return (conc && showConc) || (!conc && showAnd);
+      };
+
+      const apenasProjetos = showProj ? apenasProjetosAll.filter(filtrarStatus) : [];
+      const apenasCompras = showComp ? apenasComprasAll.filter(filtrarStatus) : [];
+
       const totalGeral = lista.reduce((acc, p) => acc + (Number(p.valor_acumulado) || 0), 0);
-      const totalProjetos = apenasProjetos.reduce((acc, p) => acc + (Number(p.valor_acumulado) || 0), 0);
-      const totalCompras = apenasCompras.reduce((acc, p) => acc + (Number(p.valor_acumulado) || 0), 0);
+      const totalProjetos = apenasProjetosAll.reduce((acc, p) => acc + (Number(p.valor_acumulado) || 0), 0);
+      const totalCompras = apenasComprasAll.reduce((acc, p) => acc + (Number(p.valor_acumulado) || 0), 0);
 
-      // Atualizar KPIs Superiores
       if (badgeTotal) badgeTotal.textContent = formatMoeda(totalGeral);
       if (kpiTotalProj) kpiTotalProj.textContent = formatMoeda(totalProjetos);
-      if (kpiCountProj) kpiCountProj.textContent = `${apenasProjetos.length} projeto(s) em andamento`;
+      if (kpiCountProj) kpiCountProj.textContent = `${apenasProjetosAll.length} projeto(s) em andamento`;
       if (kpiTotalComp) kpiTotalComp.textContent = formatMoeda(totalCompras);
-      if (kpiCountComp) kpiCountComp.textContent = `${apenasCompras.length} aquisição(ões) planejada(s)`;
+      if (kpiCountComp) kpiCountComp.textContent = `${apenasComprasAll.length} aquisição(ões) planejada(s)`;
 
-      // Atualizar pílulas
       if (pillTodos) pillTodos.textContent = lista.length;
-      if (pillProjetos) pillProjetos.textContent = apenasProjetos.length;
-      if (pillCompras) pillCompras.textContent = apenasCompras.length;
+      if (pillProjetos) pillProjetos.textContent = apenasProjetosAll.length;
+      if (pillCompras) pillCompras.textContent = apenasComprasAll.length;
 
       const subtotalProj = document.getElementById('resumoSubtotalProjetos');
       if (subtotalProj) subtotalProj.textContent = formatMoeda(totalProjetos);
-
       const subtotalComp = document.getElementById('resumoSubtotalCompras');
       if (subtotalComp) subtotalComp.textContent = formatMoeda(totalCompras);
 
-      // Controle de visibilidade das seções de acordo com a aba de segmento
-      if (filtroSegmentoProjetosAtivo === 'TODOS') {
-        if (secaoProjetos) secaoProjetos.classList.toggle('hidden', apenasProjetos.length === 0);
-        if (secaoCompras) secaoCompras.classList.toggle('hidden', apenasCompras.length === 0);
-        if (avisoVazio) avisoVazio.classList.toggle('hidden', lista.length > 0);
-      } else if (filtroSegmentoProjetosAtivo === 'Projeto') {
-        if (secaoProjetos) secaoProjetos.classList.remove('hidden');
-        if (secaoCompras) secaoCompras.classList.add('hidden');
-        if (avisoVazio) avisoVazio.classList.toggle('hidden', apenasProjetos.length > 0);
-      } else if (filtroSegmentoProjetosAtivo === 'Compra') {
-        if (secaoProjetos) secaoProjetos.classList.add('hidden');
-        if (secaoCompras) secaoCompras.classList.remove('hidden');
-        if (avisoVazio) avisoVazio.classList.toggle('hidden', apenasCompras.length > 0);
-      }
+      if (secaoProjetos) secaoProjetos.classList.toggle('hidden', !showProj || apenasProjetos.length === 0);
+      if (secaoCompras) secaoCompras.classList.toggle('hidden', !showComp || apenasCompras.length === 0);
+      if (avisoVazio) avisoVazio.classList.toggle('hidden', (apenasProjetos.length + apenasCompras.length) > 0);
 
-      // Renderizar grids
       if (gridProjetos) {
-        if (apenasProjetos.length === 0) {
-          gridProjetos.innerHTML = '<div class="col-span-full py-6 text-center text-slate-400 text-xs bg-slate-50/70 border border-dashed border-slate-200 rounded-xl">Nenhum projeto pessoal cadastrado.</div>';
-        } else {
-          gridProjetos.innerHTML = apenasProjetos.map(item => criarCardMetaHTML(item, true)).join('');
-        }
+        gridProjetos.innerHTML = apenasProjetos.map(item => criarCardMetaHTML(item, true)).join('');
       }
-
       if (gridCompras) {
-        if (apenasCompras.length === 0) {
-          gridCompras.innerHTML = '<div class="col-span-full py-6 text-center text-slate-400 text-xs bg-slate-50/70 border border-dashed border-slate-200 rounded-xl">Nenhuma grande compra cadastrada.</div>';
-        } else {
-          gridCompras.innerHTML = apenasCompras.map(item => criarCardMetaHTML(item, false)).join('');
-        }
+        gridCompras.innerHTML = apenasCompras.map(item => criarCardMetaHTML(item, false)).join('');
       }
     }
 
