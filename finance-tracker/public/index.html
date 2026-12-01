@@ -224,19 +224,18 @@
       </div>
       
       <div class="flex flex-wrap items-center gap-2.5 ml-auto">
-        <!-- NOVO FILTRO MENSAL DINÂMICO (<input type="month">) -->
-        <div id="wrapperFiltroMes" class="flex items-center gap-1.5 bg-slate-50/80 border border-slate-200 px-2.5 py-1 rounded-lg shadow-2xs">
+        <!-- SELETOR MENSAL COMPATÍVEL COM CELULAR & DESKTOP (<select> + ‹ ›) -->
+        <div id="wrapperFiltroMes" class="flex items-center gap-1.5 bg-slate-50/80 border border-slate-200 px-2 py-1 rounded-lg shadow-2xs">
           <label for="filtroMes" class="text-[11px] font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1 whitespace-nowrap">
             <i class="fa-regular fa-calendar-days text-blue-600"></i>
-            <span>Mês:</span>
+            <span class="hidden sm:inline">Mês:</span>
           </label>
-          <input 
-            type="month" 
-            id="filtroMes" 
-            min="2026-11" 
-            max="2027-12"
-            class="bg-white text-slate-900 font-bold text-xs px-2 py-0.5 border border-slate-300 rounded focus:border-blue-600 focus:outline-none transition cursor-pointer shadow-inner"
-          />
+          <button type="button" id="btnMesAnterior" class="w-6 h-6 rounded bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer" title="Mês anterior">‹</button>
+          <select
+            id="filtroMes"
+            class="bg-white text-slate-900 font-bold text-xs px-2 py-1 border border-slate-300 rounded focus:border-blue-600 focus:outline-none transition cursor-pointer"
+          ></select>
+          <button type="button" id="btnMesProximo" class="w-6 h-6 rounded bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer" title="Próximo mês">›</button>
         </div>
 
         <div id="badgeTopBarInvestimentos" class="hidden text-xs text-slate-700 bg-slate-100/70 border border-slate-200/80 px-3 py-1 rounded-lg flex items-center gap-1.5 font-medium shadow-2xs">
@@ -5469,10 +5468,29 @@
 
       inicializarGraficoBudget();
 
-      // Configura o input month delimitado estritamente entre 2026-11 e 2027-12
+      // Configura o seletor mensal delimitado estritamente entre 2026-11 e 2027-12 (compatível 100% com iOS/Android)
       const inputMes = document.getElementById('filtroMes');
+      const selectAporteMes = document.getElementById('inputDashAporteMes');
       const minMesPermitido = '2026-11';
       const maxMesPermitido = '2027-12';
+
+      const mesesDisponiveis = [];
+      let curY = 2026;
+      let curM = 11;
+      while (curY < 2027 || (curY === 2027 && curM <= 12)) {
+        const val = `${curY}-${String(curM).padStart(2, '0')}`;
+        const label = formatarNomeMes(val);
+        mesesDisponiveis.push({ val, label });
+        curM++;
+        if (curM > 12) { curM = 1; curY++; }
+      }
+
+      const popularSelectMeses = (sel) => {
+        if (!sel || sel.tagName !== 'SELECT') return;
+        sel.innerHTML = mesesDisponiveis.map(m => `<option value="${m.val}">${m.label}</option>`).join('');
+      };
+      popularSelectMeses(inputMes);
+      popularSelectMeses(selectAporteMes);
 
       const hoje = new Date();
       const anoAtual = hoje.getFullYear();
@@ -5483,25 +5501,30 @@
       if (mesPadraoIso < minMesPermitido) mesPadraoIso = minMesPermitido;
       if (mesPadraoIso > maxMesPermitido) mesPadraoIso = maxMesPermitido;
 
+      if (selectAporteMes) selectAporteMes.value = mesPadraoIso;
+
       if (inputMes) {
-        inputMes.min = minMesPermitido;
-        inputMes.max = maxMesPermitido;
         inputMes.value = mesPadraoIso;
-        
-        inputMes.addEventListener('change', async (e) => {
-          let novoMes = e.target.value;
+
+        const aoMudarMes = async (novoMes) => {
           if (!novoMes) return;
-
-          // Validação e restrição via script caso o navegador permita digitação livre
-          if (novoMes < minMesPermitido) {
-            novoMes = minMesPermitido;
-            inputMes.value = minMesPermitido;
-          } else if (novoMes > maxMesPermitido) {
-            novoMes = maxMesPermitido;
-            inputMes.value = maxMesPermitido;
-          }
-
+          if (novoMes < minMesPermitido) novoMes = minMesPermitido;
+          if (novoMes > maxMesPermitido) novoMes = maxMesPermitido;
+          if (inputMes.value !== novoMes) inputMes.value = novoMes;
+          if (novoMes === mesAtualKey) return;
           await carregarDadosDoBanco(novoMes);
+        };
+
+        inputMes.addEventListener('change', (e) => aoMudarMes(e.target.value));
+        inputMes.addEventListener('input', (e) => aoMudarMes(e.target.value));
+
+        document.getElementById('btnMesAnterior')?.addEventListener('click', () => {
+          const idx = mesesDisponiveis.findIndex(m => m.val === (inputMes.value || mesAtualKey));
+          if (idx > 0) aoMudarMes(mesesDisponiveis[idx - 1].val);
+        });
+        document.getElementById('btnMesProximo')?.addEventListener('click', () => {
+          const idx = mesesDisponiveis.findIndex(m => m.val === (inputMes.value || mesAtualKey));
+          if (idx >= 0 && idx < mesesDisponiveis.length - 1) aoMudarMes(mesesDisponiveis[idx + 1].val);
         });
       }
 
@@ -5585,7 +5608,9 @@
           <label for="inputDashAporteMes" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
             Mês de Referência
           </label>
-          <input type="month" id="inputDashAporteMes" value="2026-11" required class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 cursor-pointer font-medium">
+          <select id="inputDashAporteMes" required class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 cursor-pointer font-medium">
+            <option value="2026-11">Novembro / 2026</option>
+          </select>
         </div>
 
         <div class="grid grid-cols-2 gap-3">

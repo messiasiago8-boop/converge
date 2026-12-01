@@ -2695,7 +2695,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   if (formQuickTask) {
     selecionarDia(hoje());
-    seletorDia.addEventListener('change', () => selecionarDia(seletorDia.value || hoje()));
+    const onDiaChange = () => {
+      const val = seletorDia.value || hoje();
+      if (inputQuickDate.value !== val) selecionarDia(val);
+    };
+    seletorDia.addEventListener('change', onDiaChange);
+    seletorDia.addEventListener('input', onDiaChange);
     document.getElementById('checklist-dia-hoje').addEventListener('click', () => selecionarDia(hoje()));
     for (const [id, dias] of [['checklist-dia-anterior', -1], ['checklist-dia-proximo', 1]]) {
       document.getElementById(id).addEventListener('click', () => {
@@ -2798,7 +2803,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const formNovoComp = document.getElementById('form-novo-compromisso');
   const dataAgenda = document.getElementById('data-navegacao-agenda');
   dataAgenda.value = dataLocalRotina(new Date());
-  dataAgenda.addEventListener('change', renderizarAgendaAtiva);
+  let ultimaDataAgenda = dataAgenda.value;
+  const aoMudarDataAgenda = () => {
+    if (dataAgenda.value && dataAgenda.value !== ultimaDataAgenda) {
+      ultimaDataAgenda = dataAgenda.value;
+      renderizarAgendaAtiva();
+    }
+  };
+  dataAgenda.addEventListener('change', aoMudarDataAgenda);
+  dataAgenda.addEventListener('input', aoMudarDataAgenda);
 
   if (btnNovoComp && modalComp) {
     btnNovoComp.addEventListener('click', () => {
