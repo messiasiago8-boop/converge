@@ -104,9 +104,41 @@
     if (activePill && typeof activePill.scrollIntoView === 'function') {
       activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
+
+    sincronizarBottomNav();
+  }
+
+  function sincronizarBottomNav() {
+    const bnav = document.getElementById('mobile-bottom-nav');
+    if (!bnav) return;
+    const visivel = (id) => {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains('hidden');
+    };
+    let ativo = '';
+    if (visivel('view-dashboard-geral')) ativo = 'inicio';
+    else if (visivel('view-grid') || visivel('view-schedule') || visivel('view-lesson') || visivel('view-estudos-os')) ativo = 'lms';
+    else if (visivel('view-financas')) ativo = 'financas';
+    else if (visivel('view-rotina')) ativo = 'rotina';
+    else if (visivel('view-metas')) ativo = 'metas';
+
+    bnav.querySelectorAll('.nx-bnav-btn').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-bnav-mod') === ativo);
+    });
   }
 
   function init() {
+    const bnav = document.getElementById('mobile-bottom-nav');
+    if (bnav) {
+      bnav.querySelectorAll('.nx-bnav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-bnav-target');
+          if (targetId) document.getElementById(targetId)?.click();
+          const mainEl = document.querySelector('body.nx-portal main');
+          if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
     // Sincroniza quando o usuário clica pelos botões da sidebar também
     document.addEventListener('click', (e) => {
       const fin = e.target.closest?.('.btn-subnav-financas');

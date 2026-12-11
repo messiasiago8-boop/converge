@@ -13,6 +13,10 @@
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
+:is(button, a, summary, input, select, textarea, [role="button"]) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
 .nx-portal main > section.mx-auto,
 .nx-finance main {
   padding-inline: clamp(1rem, 2.6vw, 2.75rem);
@@ -24,7 +28,9 @@
 .nx-portal #menu-acoes-rapidas[open] > div { padding: .4rem; border-radius: .85rem; }
 .nx-portal #menu-acoes-rapidas button { border-radius: .55rem; }
 @media (max-width: 767px) {
+  body.nx-finance { overflow-x: clip; }
   :is(.nx-portal, .nx-finance) main { scrollbar-gutter: auto; }
+  .nx-finance .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .nx-portal > div.flex-1 { padding: .35rem; }
   .nx-portal main > section.mx-auto, .nx-finance main { padding: 1rem .8rem; }
   .nx-portal > div.flex-1 > header { gap: .35rem; padding-inline: .6rem; }
