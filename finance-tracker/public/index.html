@@ -1688,7 +1688,7 @@
   </div>
 
   <!-- Modal Interativo de Bloqueio Orçamentário -->
-  <div id="modalBloqueioLimite" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300">
+  <div id="modalBloqueioLimite" class="hidden fixed inset-0 z-[70] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300">
     <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden transform transition-all duration-300 scale-100 animate-in fade-in zoom-in-95">
       <!-- Cabeçalho com visual moderno e vibrante -->
       <div class="bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 p-5 text-white flex items-center justify-between">
@@ -3675,6 +3675,76 @@
     document.getElementById('mesesPlanilhaDespesa')?.addEventListener('input', atualizarPreviewParcelasPlanilha);
     document.getElementById('modoMesesPlanilhaDespesa')?.addEventListener('change', atualizarPreviewParcelasPlanilha);
 
+    function exibirToastFinanceiro(mensagem, erro = false) {
+      let el = document.getElementById('toastFinanceiroFlutuante');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'toastFinanceiroFlutuante';
+        document.body.appendChild(el);
+      }
+      el.className = `fixed bottom-5 right-5 z-[80] max-w-sm px-4 py-3 rounded-xl shadow-xl border text-xs font-bold flex items-center gap-2 transition-all duration-300 ${
+        erro
+          ? 'bg-rose-900 text-white border-rose-700'
+          : 'bg-emerald-900 text-white border-emerald-700'
+      }`;
+      el.textContent = mensagem;
+      el.classList.remove('hidden', 'opacity-0');
+      clearTimeout(window.__toastFinanceiroTimer);
+      window.__toastFinanceiroTimer = setTimeout(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => el.classList.add('hidden'), 250);
+      }, 4200);
+    }
+
+    async function lancarDespesasMesesFuturos(mesBase, meses, descLimpa, cat, parcelaBase, ultimaParcela, ehFixo) {
+      const agora = new Date();
+      const dia = String(Math.min(28, agora.getDate())).padStart(2, '0');
+      const hora = String(agora.getHours()).padStart(2, '0');
+      const min = String(agora.getMinutes()).padStart(2, '0');
+      const seg = String(agora.getSeconds()).padStart(2, '0');
+
+      let salvosFuturos = 0;
+      const erros = [];
+
+      for (let i = 1; i < meses; i++) {
+        const targetMes = avancarMesIso(mesBase, i);
+        const valorParc = i === meses - 1 ? ultimaParcela : parcelaBase;
+        const descParc = ehFixo ? descLimpa : `${descLimpa} (${i + 1}/${meses})`;
+        const dataComp = `${targetMes}-${dia} ${hora}:${min}:${seg}`;
+        try {
+          const res = await fetchAuth('/api/despesas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              descricao: descParc,
+              categoria: cat,
+              valor: valorParc,
+              data: dataComp
+            })
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            erros.push(`${formatarNomeMes(targetMes)}: ${errData.error || `HTTP ${res.status}`}`);
+            continue;
+          }
+          const d = await res.json();
+          salvosFuturos++;
+          if (historicoMeses[targetMes]) {
+            historicoMeses[targetMes].despesas.push({
+              id: d.data.id,
+              descricao: descParc,
+              categoria: cat,
+              valor: valorParc,
+              data: d.data.data || dataComp
+            });
+          }
+        } catch (err) {
+          erros.push(`${formatarNomeMes(targetMes)}: ${err.message}`);
+        }
+      }
+      return { salvosFuturos, erros };
+    }
+
     // Submissão pela Planilha de Gastos (suporte a Parcelado/Dividir e Fixo/Repetir)
     document.getElementById('formPlanilhaDespesa').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -3705,44 +3775,30 @@
         const okPrimeiro = await processarInsercaoDespesa(descPrimeiro, cat, parcelaBase);
         if (!okPrimeiro) return;
 
-        const agora = new Date();
-        const dia = String(Math.min(28, agora.getDate())).padStart(2, '0');
-        const hora = String(agora.getHours()).padStart(2, '0');
-        const min = String(agora.getMinutes()).padStart(2, '0');
-        const seg = String(agora.getSeconds()).padStart(2, '0');
+        const { salvosFuturos, erros } = await lancarDespesasMesesFuturos(
+          mesAtualKey, meses, desc, cat, parcelaBase, ultimaParcela, ehFixo
+        );
 
-        for (let i = 1; i < meses; i++) {
-          const targetMes = avancarMesIso(mesAtualKey, i);
-          const valorParc = i === meses - 1 ? ultimaParcela : parcelaBase;
-          const descParc = ehFixo ? desc : `${desc} (${i + 1}/${meses})`;
-          const dataComp = `${targetMes}-${dia} ${hora}:${min}:${seg}`;
-          const res = await fetchAuth('/api/despesas', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              descricao: descParc,
-              categoria: cat,
-              valor: valorParc,
-              data: dataComp
-            })
-          });
-          if (res.ok && historicoMeses[targetMes]) {
-            const d = await res.json();
-            historicoMeses[targetMes].despesas.push({
-              id: d.data.id,
-              descricao: descParc,
-              categoria: cat,
-              valor: valorParc,
-              data: d.data.data || dataComp
-            });
-          }
+        if (erros.length > 0) {
+          alert(`O mês atual foi salvo, mas houve erro ao salvar ${erros.length} mês(es) futuro(s):\n` + erros.join('\n'));
+        } else {
+          const mesFim = avancarMesIso(mesAtualKey, meses - 1);
+          exibirToastFinanceiro(
+            ehFixo
+              ? `🔁 Fixo salvo em ${1 + salvosFuturos} meses (${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}).`
+              : `💳 Parcelado salvo em ${1 + salvosFuturos}x (${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}).`
+          );
         }
 
         document.getElementById('descPlanilhaDespesa').value = '';
         document.getElementById('valorPlanilhaDespesa').value = '';
         const inpMeses = document.getElementById('mesesPlanilhaDespesa');
         if (inpMeses) inpMeses.value = '1';
+        const selModo = document.getElementById('modoMesesPlanilhaDespesa');
+        if (selModo) selModo.value = 'dividir';
         atualizarPreviewParcelasPlanilha();
+      } catch (err) {
+        alert('Falha ao lançar despesa: ' + err.message);
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -3878,6 +3934,8 @@
       const tituloModal = document.getElementById('tituloModalEdicaoLancamento');
 
       if (inputMeses) inputMeses.value = '1';
+      const selEditModo = document.getElementById('editLancamentoModoMeses');
+      if (selEditModo) selEditModo.value = 'dividir';
 
       if (tipo === 'despesa') {
         campoCat.classList.remove('hidden');
@@ -3990,37 +4048,18 @@
           }
 
           if (meses > 1) {
-            const agora = new Date();
-            const dia = String(Math.min(28, agora.getDate())).padStart(2, '0');
-            const hora = String(agora.getHours()).padStart(2, '0');
-            const min = String(agora.getMinutes()).padStart(2, '0');
-            const seg = String(agora.getSeconds()).padStart(2, '0');
-
-            for (let i = 1; i < meses; i++) {
-              const targetMes = avancarMesIso(mesAtualKey, i);
-              const valorParc = i === meses - 1 ? ultimaParcela : parcelaBase;
-              const descParc = ehFixo ? descLimpa : `${descLimpa} (${i + 1}/${meses})`;
-              const dataComp = `${targetMes}-${dia} ${hora}:${min}:${seg}`;
-              const rParc = await fetchAuth('/api/despesas', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  descricao: descParc,
-                  categoria,
-                  valor: valorParc,
-                  data: dataComp
-                })
-              });
-              if (rParc.ok && historicoMeses[targetMes]) {
-                const dParc = await rParc.json();
-                historicoMeses[targetMes].despesas.push({
-                  id: dParc.data.id,
-                  descricao: descParc,
-                  categoria,
-                  valor: valorParc,
-                  data: dParc.data.data || dataComp
-                });
-              }
+            const { salvosFuturos, erros } = await lancarDespesasMesesFuturos(
+              mesAtualKey, meses, descLimpa, categoria, parcelaBase, ultimaParcela, ehFixo
+            );
+            if (erros.length > 0) {
+              alert(`O mês atual foi atualizado, mas houve erro ao salvar ${erros.length} mês(es) futuro(s):\n` + erros.join('\n'));
+            } else {
+              const mesFim = avancarMesIso(mesAtualKey, meses - 1);
+              exibirToastFinanceiro(
+                ehFixo
+                  ? `🔁 Fixo atualizado e salvo em ${1 + salvosFuturos} meses (${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}).`
+                  : `💳 Parcelado atualizado em ${1 + salvosFuturos}x (${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}).`
+              );
             }
           }
         } else {
