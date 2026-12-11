@@ -831,7 +831,16 @@
               </button>
             </div>
           </form>
-          <p id="previewParcelasPlanilha" class="hidden mt-2 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 rounded-lg px-3 py-1.5"></p>
+          <div id="wrapPreviewParcelasPlanilha" class="hidden mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200/80 rounded-lg px-3 py-2">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold uppercase text-emerald-800">Modo:</span>
+              <select id="modoMesesPlanilhaDespesa" class="px-2 py-1 text-[11px] font-bold bg-white border border-emerald-300 rounded-md text-emerald-900 cursor-pointer">
+                <option value="dividir">➗ Dividir total (Parcelado)</option>
+                <option value="fixo">🔁 Repetir valor (Fixo)</option>
+              </select>
+            </div>
+            <span id="previewParcelasPlanilha"></span>
+          </div>
         </div>
 
         <!-- Grade Interativa com Filtros e Ações Rápidas -->
@@ -1778,7 +1787,16 @@
             <input type="number" min="1" max="24" value="1" id="editLancamentoMeses" title="1 = apenas este mês; acima de 1 = divide o valor nos próximos meses" class="w-full px-3 py-2 text-xs bg-slate-50 text-slate-900 border border-slate-200 rounded-lg focus:border-emerald-600 focus:bg-white focus:outline-none transition text-center font-bold" />
           </div>
         </div>
-        <p id="previewEditParcelasLancamento" class="hidden text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 rounded-lg px-3 py-1.5"></p>
+        <div id="wrapEditPreviewParcelas" class="hidden flex flex-col gap-2 text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200/80 rounded-lg px-3 py-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase text-emerald-800">Modo dos meses:</span>
+            <select id="editLancamentoModoMeses" class="px-2 py-1 text-[11px] font-bold bg-white border border-emerald-300 rounded-md text-emerald-900 cursor-pointer">
+              <option value="dividir">➗ Dividir total (Parcelado)</option>
+              <option value="fixo">🔁 Repetir valor (Fixo)</option>
+            </select>
+          </div>
+          <span id="previewEditParcelasLancamento"></span>
+        </div>
 
         <div class="pt-2 flex items-center justify-end gap-2.5">
           <button type="button" onclick="fecharModalEdicaoLancamento()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition cursor-pointer">
@@ -3630,30 +3648,41 @@
     }
 
     function atualizarPreviewParcelasPlanilha() {
+      const wrap = document.getElementById('wrapPreviewParcelasPlanilha');
       const prev = document.getElementById('previewParcelasPlanilha');
       const val = parseFloat(document.getElementById('valorPlanilhaDespesa')?.value || '0');
       const meses = parseInt(document.getElementById('mesesPlanilhaDespesa')?.value || '1', 10);
-      if (!prev) return;
-      if (meses > 1 && val > 0) {
-        const parcela = val / meses;
+      const modo = document.getElementById('modoMesesPlanilhaDespesa')?.value || 'dividir';
+      if (!wrap || !prev) return;
+      if (meses > 1) {
         const mesFim = avancarMesIso(mesAtualKey, meses - 1);
-        prev.textContent = `💳 Dividido em ${meses}x de ${formatMoeda(parcela)} · ficará na planilha de ${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}.`;
-        prev.classList.remove('hidden');
+        if (val > 0) {
+          prev.textContent = modo === 'fixo'
+            ? `🔁 Fixo: ${formatMoeda(val)}/mês · de ${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}.`
+            : `💳 Parcelado: ${meses}x de ${formatMoeda(val / meses)} · de ${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}.`;
+        } else {
+          prev.textContent = modo === 'fixo'
+            ? `🔁 Vai repetir o mesmo valor por ${meses} meses.`
+            : `💳 Vai dividir o valor total em ${meses} parcelas.`;
+        }
+        wrap.classList.remove('hidden');
       } else {
-        prev.classList.add('hidden');
+        wrap.classList.add('hidden');
       }
     }
 
     document.getElementById('valorPlanilhaDespesa')?.addEventListener('input', atualizarPreviewParcelasPlanilha);
     document.getElementById('mesesPlanilhaDespesa')?.addEventListener('input', atualizarPreviewParcelasPlanilha);
+    document.getElementById('modoMesesPlanilhaDespesa')?.addEventListener('change', atualizarPreviewParcelasPlanilha);
 
-    // Submissão pela Planilha de Gastos (com suporte a parcelamento/divisão em N meses)
+    // Submissão pela Planilha de Gastos (suporte a Parcelado/Dividir e Fixo/Repetir)
     document.getElementById('formPlanilhaDespesa').addEventListener('submit', async (e) => {
       e.preventDefault();
       const desc = document.getElementById('descPlanilhaDespesa').value.trim();
       const cat = document.getElementById('catPlanilhaDespesa').value;
       const val = parseFloat(document.getElementById('valorPlanilhaDespesa').value);
       const meses = Math.max(1, Math.min(24, parseInt(document.getElementById('mesesPlanilhaDespesa')?.value || '1', 10) || 1));
+      const modo = document.getElementById('modoMesesPlanilhaDespesa')?.value || 'dividir';
       const btn = document.getElementById('btnLancarPlanilhaDespesa');
       if (btn?.disabled) return;
       if (btn) btn.disabled = true;
@@ -3668,9 +3697,12 @@
           return;
         }
 
-        const parcelaBase = Math.floor((val / meses) * 100) / 100;
-        const ultimaParcela = Number((val - parcelaBase * (meses - 1)).toFixed(2));
-        const okPrimeiro = await processarInsercaoDespesa(`${desc} (1/${meses})`, cat, parcelaBase);
+        const ehFixo = modo === 'fixo';
+        const parcelaBase = ehFixo ? val : Math.floor((val / meses) * 100) / 100;
+        const ultimaParcela = ehFixo ? val : Number((val - parcelaBase * (meses - 1)).toFixed(2));
+        const descPrimeiro = ehFixo ? desc : `${desc} (1/${meses})`;
+
+        const okPrimeiro = await processarInsercaoDespesa(descPrimeiro, cat, parcelaBase);
         if (!okPrimeiro) return;
 
         const agora = new Date();
@@ -3682,12 +3714,13 @@
         for (let i = 1; i < meses; i++) {
           const targetMes = avancarMesIso(mesAtualKey, i);
           const valorParc = i === meses - 1 ? ultimaParcela : parcelaBase;
+          const descParc = ehFixo ? desc : `${desc} (${i + 1}/${meses})`;
           const dataComp = `${targetMes}-${dia} ${hora}:${min}:${seg}`;
           const res = await fetchAuth('/api/despesas', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              descricao: `${desc} (${i + 1}/${meses})`,
+              descricao: descParc,
               categoria: cat,
               valor: valorParc,
               data: dataComp
@@ -3697,7 +3730,7 @@
             const d = await res.json();
             historicoMeses[targetMes].despesas.push({
               id: d.data.id,
-              descricao: `${desc} (${i + 1}/${meses})`,
+              descricao: descParc,
               categoria: cat,
               valor: valorParc,
               data: d.data.data || dataComp
@@ -3863,22 +3896,32 @@
     }
 
     function atualizarPreviewEditParcelas() {
+      const wrap = document.getElementById('wrapEditPreviewParcelas');
       const prev = document.getElementById('previewEditParcelasLancamento');
       const tipo = document.getElementById('editLancamentoTipo')?.value;
       const val = parseFloat(document.getElementById('editLancamentoValor')?.value || '0');
       const meses = parseInt(document.getElementById('editLancamentoMeses')?.value || '1', 10);
-      if (!prev) return;
-      if (tipo === 'despesa' && meses > 1 && val > 0) {
-        const parcela = val / meses;
+      const modo = document.getElementById('editLancamentoModoMeses')?.value || 'dividir';
+      if (!wrap || !prev) return;
+      if (tipo === 'despesa' && meses > 1) {
         const mesFim = avancarMesIso(mesAtualKey, meses - 1);
-        prev.textContent = `💳 Será dividido em ${meses}x de ${formatMoeda(parcela)} · de ${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}.`;
-        prev.classList.remove('hidden');
+        if (val > 0) {
+          prev.textContent = modo === 'fixo'
+            ? `🔁 Fixo: ${formatMoeda(val)}/mês · de ${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}.`
+            : `💳 Parcelado: ${meses}x de ${formatMoeda(val / meses)} · de ${formatarNomeMes(mesAtualKey)} até ${formatarNomeMes(mesFim)}.`;
+        } else {
+          prev.textContent = modo === 'fixo'
+            ? `🔁 Vai repetir o mesmo valor por ${meses} meses.`
+            : `💳 Vai dividir o valor total em ${meses} parcelas.`;
+        }
+        wrap.classList.remove('hidden');
       } else {
-        prev.classList.add('hidden');
+        wrap.classList.add('hidden');
       }
     }
     document.getElementById('editLancamentoValor')?.addEventListener('input', atualizarPreviewEditParcelas);
     document.getElementById('editLancamentoMeses')?.addEventListener('input', atualizarPreviewEditParcelas);
+    document.getElementById('editLancamentoModoMeses')?.addEventListener('change', atualizarPreviewEditParcelas);
 
     function fecharModalEdicaoLancamento() {
       const modal = document.getElementById('modalEdicaoLancamento');
@@ -3896,6 +3939,7 @@
       const meses = tipo === 'despesa'
         ? Math.max(1, Math.min(24, parseInt(document.getElementById('editLancamentoMeses')?.value || '1', 10) || 1))
         : 1;
+      const modo = document.getElementById('editLancamentoModoMeses')?.value || 'dividir';
 
       if (!descricaoRaw || isNaN(valor) || valor <= 0) {
         alert('Por favor, informe uma descrição válida e um valor positivo.');
@@ -3908,10 +3952,11 @@
       btnSalvar.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Salvando...</span>`;
 
       try {
+        const ehFixo = modo === 'fixo';
         const descLimpa = meses > 1 ? descricaoRaw.replace(/\s*\(\d+\/\d+\)\s*$/, '').trim() : descricaoRaw;
-        const parcelaBase = meses > 1 ? Math.floor((valor / meses) * 100) / 100 : valor;
-        const ultimaParcela = meses > 1 ? Number((valor - parcelaBase * (meses - 1)).toFixed(2)) : valor;
-        const descAtual = meses > 1 ? `${descLimpa} (1/${meses})` : descLimpa;
+        const parcelaBase = (meses > 1 && !ehFixo) ? Math.floor((valor / meses) * 100) / 100 : valor;
+        const ultimaParcela = (meses > 1 && !ehFixo) ? Number((valor - parcelaBase * (meses - 1)).toFixed(2)) : valor;
+        const descAtual = (meses > 1 && !ehFixo) ? `${descLimpa} (1/${meses})` : descLimpa;
 
         const url = tipo === 'despesa' ? `/api/despesas/${id}` : `/api/entradas/${id}`;
         const payload = tipo === 'despesa' ? { descricao: descAtual, valor: parcelaBase, categoria } : { descricao: descLimpa, valor };
@@ -3954,12 +3999,13 @@
             for (let i = 1; i < meses; i++) {
               const targetMes = avancarMesIso(mesAtualKey, i);
               const valorParc = i === meses - 1 ? ultimaParcela : parcelaBase;
+              const descParc = ehFixo ? descLimpa : `${descLimpa} (${i + 1}/${meses})`;
               const dataComp = `${targetMes}-${dia} ${hora}:${min}:${seg}`;
               const rParc = await fetchAuth('/api/despesas', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                  descricao: `${descLimpa} (${i + 1}/${meses})`,
+                  descricao: descParc,
                   categoria,
                   valor: valorParc,
                   data: dataComp
@@ -3969,7 +4015,7 @@
                 const dParc = await rParc.json();
                 historicoMeses[targetMes].despesas.push({
                   id: dParc.data.id,
-                  descricao: `${descLimpa} (${i + 1}/${meses})`,
+                  descricao: descParc,
                   categoria,
                   valor: valorParc,
                   data: dParc.data.data || dataComp
