@@ -2848,16 +2848,16 @@
           valorSaldoRestanteEl.textContent = formatMoeda(saldoRestanteLivre);
         }
       } else {
-        // Nos modos 50/30/20 e 60/20/20: exibe as despesas gastas e as barras de consumo em relação ao teto
+        // Nos modos 50/30/20 e 60/20/20: exibe o teto/total da categoria no destaque e o realizado/restante abaixo
         const infosLivre = ['infoLivreEssenciais', 'infoLivreDesejos', 'infoLivreReserva'];
         infosLivre.forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.add('hidden');
         });
 
-        setMoedaAnimada(document.getElementById('cardTotalEssenciais'), totalEssenciais);
-        setMoedaAnimada(document.getElementById('cardTotalDesejos'), totalDesejos);
-        setMoedaAnimada(document.getElementById('cardTotalReserva'), totalReserva);
+        setMoedaAnimada(document.getElementById('cardTotalEssenciais'), mes.limites["50"]);
+        setMoedaAnimada(document.getElementById('cardTotalDesejos'), mes.limites["30"]);
+        setMoedaAnimada(document.getElementById('cardTotalReserva'), mes.limites["20"]);
 
         const idsMostrar = [
           'wrapperConsumoEssenciais', 'wrapperProgressoEssenciais',
