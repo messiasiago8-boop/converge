@@ -1840,6 +1840,24 @@
         <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50/60 max-h-56 overflow-y-auto divide-y divide-slate-100" id="listaItensParaExcluirModal">
         </div>
 
+        <!-- Opção de excluir série futura (Parcelado / Fixo) -->
+        <div id="wrapOpcaoSerieExclusao" class="hidden p-3 rounded-xl border border-amber-200 bg-amber-50/80 space-y-2">
+          <p class="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-repeat text-amber-600"></i>
+            <span id="tituloOpcaoSerieExclusao">Este gasto continua nos próximos meses:</span>
+          </p>
+          <div class="grid grid-cols-1 gap-1.5 text-xs">
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-amber-400 transition">
+              <input type="radio" name="escopoExclusaoSerie" value="apenas_este" checked class="text-rose-600 focus:ring-rose-500" />
+              <span class="font-semibold text-slate-800" id="lblExclusaoApenasEste">Excluir apenas este mês</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-amber-300 cursor-pointer hover:border-rose-400 transition">
+              <input type="radio" name="escopoExclusaoSerie" value="toda_serie" class="text-rose-600 focus:ring-rose-500" />
+              <span class="font-bold text-rose-800" id="lblExclusaoTodaSerie">Excluir este e todos os próximos meses</span>
+            </label>
+          </div>
+        </div>
+
         <div class="p-3 bg-rose-50 border border-rose-200/80 rounded-xl flex items-center justify-between text-xs font-bold text-rose-900">
           <span class="flex items-center gap-2">
             <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
@@ -3267,7 +3285,7 @@
     let acaoConfirmacaoExclusaoPendente = null;
 
     function abrirModalConfirmacaoExclusao(config) {
-      // config: { titulo, subtitulo, mensagem, itens: [{ descricao, categoria, valor }], onConfirm }
+      // config: { titulo, subtitulo, mensagem, itens: [{ descricao, categoria, valor, mesLabel? }], itensSerie?, rotuloSerie?, onConfirm }
       const modal = document.getElementById('modalConfirmacaoExclusao');
       const elTitulo = document.getElementById('tituloConfirmacaoExclusao');
       const elSubtitulo = document.getElementById('subtituloConfirmacaoExclusao');
@@ -3275,6 +3293,9 @@
       const elLista = document.getElementById('listaItensParaExcluirModal');
       const elTotal = document.getElementById('valorTotalExclusaoModal');
       const btnConfirmar = document.getElementById('btnConfirmarExclusaoExecutar');
+      const wrapSerie = document.getElementById('wrapOpcaoSerieExclusao');
+      const lblApenas = document.getElementById('lblExclusaoApenasEste');
+      const lblTodaSerie = document.getElementById('lblExclusaoTodaSerie');
 
       if (elTitulo) elTitulo.textContent = config.titulo || 'Excluir Lançamentos';
       if (elSubtitulo) elSubtitulo.textContent = config.subtitulo || 'Confirme a exclusão permanente dos itens';
@@ -3286,36 +3307,64 @@
         "20": `<span class="bg-emerald-100 text-emerald-700 text-[10px] px-2 py-0.5 rounded font-bold">Reserva</span>`
       };
 
-      let valorTotalSoma = 0;
-      if (elLista) {
-        if (!config.itens || config.itens.length === 0) {
-          elLista.innerHTML = '<p class="p-4 text-center text-xs text-slate-400">Nenhum item selecionado.</p>';
-        } else {
-          elLista.innerHTML = config.itens.map(it => {
-            valorTotalSoma += Number(it.valor || 0);
-            return `
-              <div class="p-3 flex items-center justify-between text-xs hover:bg-white transition-colors">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-2 h-2 rounded-full bg-rose-500"></div>
-                  <div>
-                    <span class="font-bold text-slate-800 block">${it.descricao}</span>
-                    <span class="text-[10px] text-slate-400 font-mono">${it.categoria ? (catBadgesModal[it.categoria] || it.categoria) : ''}</span>
+      function renderizarItensModal(listaItens) {
+        let valorTotalSoma = 0;
+        if (elLista) {
+          if (!listaItens || listaItens.length === 0) {
+            elLista.innerHTML = '<p class="p-4 text-center text-xs text-slate-400">Nenhum item selecionado.</p>';
+          } else {
+            elLista.innerHTML = listaItens.map(it => {
+              valorTotalSoma += Number(it.valor || 0);
+              const mesTag = it.mesLabel ? `<span class="text-[10px] font-semibold text-slate-500 ml-1">(${it.mesLabel})</span>` : '';
+              return `
+                <div class="p-3 flex items-center justify-between text-xs hover:bg-white transition-colors">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-2 h-2 rounded-full bg-rose-500"></div>
+                    <div>
+                      <span class="font-bold text-slate-800 block">${it.descricao}${mesTag}</span>
+                      <span class="text-[10px] text-slate-400 font-mono">${it.categoria ? (catBadgesModal[it.categoria] || it.categoria) : ''}</span>
+                    </div>
                   </div>
+                  <strong class="font-black text-rose-700 font-mono">${formatMoeda(it.valor)}</strong>
                 </div>
-                <strong class="font-black text-rose-700 font-mono">${formatMoeda(it.valor)}</strong>
-              </div>
-            `;
-          }).join('');
+              `;
+            }).join('');
+          }
+        }
+        if (elTotal) elTotal.textContent = formatMoeda(valorTotalSoma);
+      }
+
+      const temSerie = Array.isArray(config.itensSerie) && config.itensSerie.length > 1;
+      const radios = document.querySelectorAll('input[name="escopoExclusaoSerie"]');
+      radios.forEach(r => { r.checked = (r.value === 'apenas_este'); });
+
+      if (wrapSerie) {
+        if (temSerie) {
+          const qtdFuturos = config.itensSerie.length - 1;
+          if (lblApenas) lblApenas.textContent = `Excluir apenas este mês (${formatarNomeMes(mesAtualKey)})`;
+          if (lblTodaSerie) lblTodaSerie.textContent = `Excluir este e mais ${qtdFuturos} mês(es) futuro(s) ${config.rotuloSerie || ''}`.trim();
+          wrapSerie.classList.remove('hidden');
+          radios.forEach(r => {
+            r.onchange = () => {
+              renderizarItensModal(r.value === 'toda_serie' && r.checked ? config.itensSerie : config.itens);
+            };
+          });
+        } else {
+          wrapSerie.classList.add('hidden');
+          radios.forEach(r => { r.onchange = null; });
         }
       }
 
-      if (elTotal) elTotal.textContent = formatMoeda(valorTotalSoma);
+      renderizarItensModal(config.itens);
 
       acaoConfirmacaoExclusaoPendente = config.onConfirm;
       if (btnConfirmar) {
         btnConfirmar.onclick = async () => {
+          const escopoSel = temSerie
+            ? (document.querySelector('input[name="escopoExclusaoSerie"]:checked')?.value || 'apenas_este')
+            : 'apenas_este';
           if (acaoConfirmacaoExclusaoPendente) {
-            await acaoConfirmacaoExclusaoPendente();
+            await acaoConfirmacaoExclusaoPendente(escopoSel);
           }
           fecharModalConfirmacaoExclusao();
         };
@@ -3877,26 +3926,69 @@
       const mes = historicoMeses[mesAtualKey];
       const item = mes ? mes.despesas.find(d => Number(d.id) === Number(id)) : null;
 
+      let futuros = [];
+      try {
+        const resSerie = await fetchAuth(`/api/despesas/${id}/serie`);
+        if (resSerie.ok) {
+          const dataSerie = await resSerie.json();
+          if (Array.isArray(dataSerie.futuros)) futuros = dataSerie.futuros;
+        }
+      } catch (_) {}
+
+      const itemAtualModal = item
+        ? { ...item, mesLabel: formatarNomeMes(mesAtualKey) }
+        : { id, descricao: 'Lançamento de Gasto', valor: 0, mesLabel: formatarNomeMes(mesAtualKey) };
+      const itensSerie = futuros.length > 0
+        ? [itemAtualModal, ...futuros.map(f => ({ ...f, mesLabel: f.mes ? formatarNomeMes(f.mes) : '' }))]
+        : null;
+      const ultimoMesSerie = futuros.length > 0 && futuros[futuros.length - 1].mes
+        ? `até ${formatarNomeMes(futuros[futuros.length - 1].mes)}`
+        : '';
+
       abrirModalConfirmacaoExclusao({
         titulo: 'Excluir Gasto',
-        subtitulo: 'Confirmação de exclusão individual',
+        subtitulo: futuros.length > 0 ? 'Lançamento com recorrência / parcelas futuras' : 'Confirmação de exclusão individual',
         mensagem: 'Deseja realmente remover este lançamento da sua planilha?',
-        itens: item ? [item] : [{ descricao: 'Lançamento de Gasto', valor: 0 }],
-        onConfirm: async () => {
+        itens: [itemAtualModal],
+        itensSerie,
+        rotuloSerie: ultimoMesSerie,
+        onConfirm: async (escopo) => {
           try {
-            const res = await fetchAuth(`/api/despesas/${id}`, { method: 'DELETE' });
-            if (!res.ok) {
-              const errData = await res.json();
-              alert('Erro ao excluir despesa do banco SQLite: ' + (errData.error || 'Erro desconhecido'));
-              return;
-            }
+            if (escopo === 'toda_serie' && futuros.length > 0) {
+              const idsParaExcluir = [Number(id), ...futuros.map(f => Number(f.id))];
+              const res = await fetchAuth('/api/despesas/bulk', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: idsParaExcluir })
+              });
+              if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                alert('Erro ao excluir série de despesas: ' + (errData.error || 'Erro desconhecido'));
+                return;
+              }
+              const setIds = new Set(idsParaExcluir);
+              dadosMesAtual.despesas = dadosMesAtual.despesas.filter(d => !setIds.has(Number(d.id)));
+              Object.keys(historicoMeses).forEach(k => {
+                if (historicoMeses[k] && Array.isArray(historicoMeses[k].despesas)) {
+                  historicoMeses[k].despesas = historicoMeses[k].despesas.filter(d => !setIds.has(Number(d.id)));
+                }
+              });
+              idsParaExcluir.forEach(x => despesasSelecionadasPlanilha.delete(x));
+              exibirToastFinanceiro(`🗑️ ${idsParaExcluir.length} lançamento(s) excluído(s) (${formatarNomeMes(mesAtualKey)} ${ultimoMesSerie}).`);
+            } else {
+              const res = await fetchAuth(`/api/despesas/${id}`, { method: 'DELETE' });
+              if (!res.ok) {
+                const errData = await res.json();
+                alert('Erro ao excluir despesa do banco SQLite: ' + (errData.error || 'Erro desconhecido'));
+                return;
+              }
 
-            // Remove da lista local e sincroniza as interfaces
-            dadosMesAtual.despesas = dadosMesAtual.despesas.filter(d => Number(d.id) !== Number(id));
-            if (historicoMeses[mesAtualKey]) {
-              historicoMeses[mesAtualKey].despesas = dadosMesAtual.despesas;
+              dadosMesAtual.despesas = dadosMesAtual.despesas.filter(d => Number(d.id) !== Number(id));
+              if (historicoMeses[mesAtualKey]) {
+                historicoMeses[mesAtualKey].despesas = dadosMesAtual.despesas;
+              }
+              despesasSelecionadasPlanilha.delete(Number(id));
             }
-            despesasSelecionadasPlanilha.delete(Number(id));
 
             atualizarDashboard();
             atualizarGraficosInvestimentos();

@@ -516,6 +516,95 @@ app.post('/api/despesas', autenticarToken, (req, res) => {
   });
 });
 
+function avancarMesIsoServer(mesIso, delta) {
+  const [yStr, mStr] = String(mesIso || '').split('-');
+  const y = parseInt(yStr, 10);
+  const m = parseInt(mStr, 10);
+  if (!Number.isFinite(y) || !Number.isFinite(m)) return '';
+  const total = y * 12 + (m - 1) + delta;
+  const ano = Math.floor(total / 12);
+  const mes = String((total % 12) + 1).padStart(2, '0');
+  return `${ano}-${mes}`;
+}
+
+// 4.9 GET /api/despesas/:id/serie (Lista lançamentos futuros da mesma série parcelada ou fixa)
+app.get('/api/despesas/:id/serie', autenticarToken, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'ID inválido.' });
+  }
+
+  db.all(
+    'SELECT id, descricao, valor, categoria, data FROM despesas WHERE usuario_id = ? ORDER BY data ASC, id ASC',
+    [req.usuarioId],
+    (err, rows) => {
+      if (err) {
+        console.error('Erro ao buscar série de despesas:', err.message);
+        return res.status(500).json({ error: 'Erro ao consultar série de despesas.' });
+      }
+
+      const base = (rows || []).find(r => Number(r.id) === id);
+      if (!base) {
+        return res.status(404).json({ error: 'Despesa não encontrada.' });
+      }
+
+      const extrairMes = (d) => {
+        const s = d instanceof Date ? d.toISOString() : String(d || '');
+        const m = s.match(/^(\d{4}-\d{2})/);
+        return m ? m[1] : '';
+      };
+
+      const mesBase = extrairMes(base.data);
+      if (!mesBase) {
+        return res.json({ success: true, base, futuros: [] });
+      }
+
+      const descBaseTrim = String(base.descricao || '').trim();
+      const matchParc = descBaseTrim.match(/^(.*?)\s*\((\d+)\/(\d+)\)$/);
+      const usados = new Set([Number(base.id)]);
+      const futuros = [];
+
+      if (matchParc) {
+        const prefixo = matchParc[1].trim();
+        const parcAtual = parseInt(matchParc[2], 10);
+        const totalParc = parseInt(matchParc[3], 10);
+
+        for (let k = parcAtual + 1; k <= totalParc; k++) {
+          const mesEsperado = avancarMesIsoServer(mesBase, k - parcAtual);
+          const descEsperada = `${prefixo} (${k}/${totalParc})`;
+          const candidato = rows.find(r =>
+            !usados.has(Number(r.id)) &&
+            extrairMes(r.data) === mesEsperado &&
+            String(r.categoria) === String(base.categoria) &&
+            String(r.descricao || '').trim() === descEsperada
+          );
+          if (candidato) {
+            usados.add(Number(candidato.id));
+            futuros.push({ ...candidato, mes: mesEsperado });
+          }
+        }
+      } else {
+        const valorBase = Number(base.valor);
+        for (let delta = 1; delta <= 24; delta++) {
+          const mesEsperado = avancarMesIsoServer(mesBase, delta);
+          const candidato = rows.find(r =>
+            !usados.has(Number(r.id)) &&
+            extrairMes(r.data) === mesEsperado &&
+            String(r.categoria) === String(base.categoria) &&
+            String(r.descricao || '').trim().toLowerCase() === descBaseTrim.toLowerCase() &&
+            Math.abs(Number(r.valor) - valorBase) < 0.01
+          );
+          if (!candidato) break;
+          usados.add(Number(candidato.id));
+          futuros.push({ ...candidato, mes: mesEsperado });
+        }
+      }
+
+      res.json({ success: true, base: { ...base, mes: mesBase }, futuros });
+    }
+  );
+});
+
 // 5. DELETE /api/despesas/bulk (Exclui múltiplas despesas de uma vez)
 app.delete('/api/despesas/bulk', autenticarToken, (req, res) => {
   const ids = Array.isArray(req.body.ids) ? [...new Set(req.body.ids.map(Number))] : [];
